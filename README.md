@@ -22,11 +22,13 @@ You need:
 ## How it works
 
 1. A reviewer right-clicks a member's message → **Apps** → **Answer with Leafy Goose**, or types `/leafy question: ...`.
-2. goose drafts an answer using only the facts in your community guide.
-3. The draft is visible only to the reviewer. It shows warnings for links or channels that are not in the guide.
+2. goose drafts an answer using only the facts in your community guide skill and the latest updates from your official pages (for example your newest newsletter or open GitHub discussions).
+3. The draft is visible only to the reviewer. It shows warnings for links or channels that are not approved, and for messages that may break your Code of Conduct.
 4. The reviewer clicks **Publish**, **Edit** or **Discard**.
 5. On Publish, the bot replies to the member with link previews off and a short line:
    `AI-assisted answer, reviewed by @reviewer. DRF info checked <date>.`
+
+Each answer is posted once, even if the network is slow or the reviewer clicks twice.
 
 One running copy serves all your reviewers. Each reviewer only sees their own drafts.
 
@@ -55,16 +57,27 @@ In Discord, turn on **User Settings → Advanced → Developer Mode**. Then righ
 
 ## Step 3: Write your community guide
 
-The guide is the only thing the bot knows. It is written as a goose skill, so the same file also works in your own goose. Start from [skills/drf-community-guide/SKILL.md](skills/drf-community-guide/SKILL.md):
+The guide is the only thing the bot knows. It is written as an agent skill, so the same folder also works in your own goose. Start from [skills/drf-community-guide/](skills/drf-community-guide/):
+
+```
+skills/my-community-guide/
+  SKILL.md                  Who the assistant is, priorities, rules, key links, public channels
+  references/               One topic per file: events, newsletter, contributing, brand, conduct
+    live-sources.md         Official pages to read for the newest information
+```
 
 1. Copy the folder, for example to `skills/my-community-guide/`.
 2. At the top of `SKILL.md`, change `name` to the new folder name and update `description`.
-3. Replace the facts, links and public channel IDs with your own.
-4. Keep the line `Last reviewed: <Month Day, Year>`. Drafts show a warning when the guide is older than 30 days.
+3. Replace the facts, links and public channel IDs with your own. Set `Community short name: <name>` for the footer.
+4. Add, edit or remove files in `references/`. Each file is one topic, in plain Markdown.
+5. List your official pages in `references/live-sources.md`: a blog feed, a website page, a file on GitHub, or your GitHub Discussions.
+6. Keep the line `Last reviewed: <Month Day, Year>`. Drafts show a warning when the guide is older than 30 days.
 
-The bot always sends the whole guide to goose, so every draft has every fact. It does not send the `name` and `description` block at the top.
+The bot always sends `SKILL.md` and every reference file to goose, so every draft has every fact. It does not send the `name` and `description` block at the top.
 
-Only put public information in the guide. The bot may quote anything in it. No passwords, private links, private channels or personal data.
+Live sources are read by the bot, not by goose, so goose still runs without tools. They are cached for 6 hours and refreshed with `/leafy-reload`. If one fails, the bot keeps working and the draft shows a warning.
+
+Only put public information in the guide and the live sources. The bot may quote anything in them. No passwords, private links, private channels or personal data.
 
 ## Step 4: Install and configure
 
@@ -84,6 +97,7 @@ Copy `.env.example` to `.env` and fill it in:
 | `DISCORD_ALLOWED_USER_ID` | Reviewer user IDs, comma-separated |
 | `DISCORD_ALLOWED_CHANNEL_IDS` | Optional. Channels where the bot works, comma-separated |
 | `GUIDE_PATH` | Your guide, for example `skills/my-community-guide/SKILL.md` |
+| `GITHUB_TOKEN` | Optional. A read-only token, only needed for `github-discussions` live sources |
 
 `.env` holds your secrets. It is never committed (it is in `.gitignore`). Do not share it.
 
@@ -104,6 +118,8 @@ npm start
 
 The bot answers only while this command runs. Keep the computer awake, or run it on a server.
 
+Run only one copy per Discord app. A second `npm start` on the same machine stops with an error, because two copies would answer every click.
+
 ## Step 7: Limit who sees the commands
 
 In Discord: **Server Settings → Integrations → your app → Manage**. Allow only your reviewers.
@@ -115,13 +131,15 @@ Test first in a private channel: add the bot to it under **Edit Channel → Perm
 |---|---|
 | **Answer with Leafy Goose** (message → Apps) | Drafts a reply to that message |
 | `/leafy question:` | Drafts an answer that posts in the current channel |
-| `/leafy-reload` | Reloads the guide after you edit it |
+| `/leafy-reload` | Reloads the guide and refreshes the live sources |
 
 When the bot has no approved answer, it says so. Answer by hand, then add the missing facts to the guide.
 
+When you edit a draft a lot before publishing, that is a sign the guide is missing something. Add it to `SKILL.md` or a reference file, and add the question to `test/eval-questions.json`.
+
 ## Use the guide in your own goose
 
-Reviewers can also use the guide when they write answers by hand. Copy the `skills/drf-community-guide` folder to `~/.agents/skills/` and restart goose. Then ask goose, for example, "Use the drf-community-guide skill to answer this question".
+Reviewers can also use the guide when they write answers by hand. Copy the `skills/drf-community-guide` folder to `~/.agents/skills/` and restart goose. Then ask goose, for example, "Use the drf-community-guide skill to answer this question". With a fetch extension on, goose can also read the pages in `references/live-sources.md`.
 
 This is optional. The bot does not need it, and it does not use goose skills or extensions.
 
@@ -130,7 +148,9 @@ This is optional. The bot does not need it, and it does not use goose skills or 
 ```
 index.js                       Discord bot: commands, draft buttons, edit form, publish
 lib/guide.js                   Loads the guide, builds the prompt, runs goose, checks answers
-skills/drf-community-guide/    DRF community guide, also a goose skill (SKILL.md)
+lib/live.js                    Reads the live sources listed in the skill
+lib/publish.js                 Posts each answer once; one bot process per app
+skills/drf-community-guide/    DRF community guide skill: SKILL.md and references/
 scripts/eval.js                Runs the eval questions through goose
 test/                          Unit tests and eval questions
 docs/SPEC.md                   Specification

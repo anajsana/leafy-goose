@@ -12,7 +12,7 @@
     "start": "node index.js",
     "test": "node --test test/*.test.js",
     "eval": "node scripts/eval.js",
-    "check": "node --check index.js && node --check lib/guide.js && node --check scripts/eval.js"
+    "check": "node --check index.js && node --check lib/guide.js && node --check lib/live.js && node --check lib/publish.js && node --check scripts/eval.js"
   },
   "dependencies": {
     "discord.js": "^14.27.0",

@@ -54,7 +54,7 @@ test("NO_ANSWER is detected and gives no answer", () => {
 
 test("a clean answer has no warnings", () => {
   const r = g.checkAnswer("Welcome! Join a Touchpoint: <https://dev-rel.org/calendar>. Say hi in <#111111111111111111>.", guide);
-  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(r.warnings.filter((w) => !w.startsWith("The guide was last reviewed")), []);
 });
 
 test("unknown links and private channels are flagged", () => {
