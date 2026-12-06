@@ -158,6 +158,18 @@ function isAllowed(interaction) {
   return null;
 }
 
+function channelInfo(interaction) {
+  const channel = interaction.channel;
+  if (!channel) return { id: interaction.channelId };
+  const thread = typeof channel.isThread === "function" && channel.isThread();
+  return {
+    id: thread ? channel.parentId : channel.id,
+    name: thread ? channel.parent?.name : channel.name,
+    topic: thread ? channel.parent?.topic : channel.topic,
+    parentName: thread ? channel.parent?.name : null,
+  };
+}
+
 async function createDraft(interaction, question, target) {
   const refusal = isAllowed(interaction);
   if (refusal) return interaction.reply({ content: refusal, flags: MessageFlags.Ephemeral });
@@ -181,7 +193,7 @@ async function createDraft(interaction, question, target) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const started = Date.now();
     const liveData = await currentLive();
-    const raw = await guideLib.askGoose(guide, question, { timeoutMs: GOOSE_TIMEOUT_MS, live: liveData });
+    const raw = await guideLib.askGoose(guide, question, { timeoutMs: GOOSE_TIMEOUT_MS, live: liveData, channel: channelInfo(interaction) });
     const result = guideLib.checkAnswer(raw, guide, liveData);
     console.log(`Draft in ${((Date.now() - started) / 1000).toFixed(1)}s, ${result.warnings.length} warning(s)`);
 
