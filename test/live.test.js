@@ -214,3 +214,23 @@ test("only one bot process can run per Discord app", () => {
   release();
   assert.ok(!fs.existsSync(file));
 });
+
+test("empty goose settings do not override goose's own config", () => {
+  process.env.GOOSE_MODEL = "";
+  process.env.GOOSE_PROVIDER = "openai";
+  const env = g.safeGooseEnv();
+  assert.equal("GOOSE_MODEL" in env, false);
+  assert.equal(env.GOOSE_PROVIDER, "openai");
+  delete process.env.GOOSE_MODEL;
+  delete process.env.GOOSE_PROVIDER;
+});
+
+test("a provider error printed by goose is never shown as a draft", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "goose-"));
+  const fake = path.join(dir, "goose");
+  fs.writeFileSync(fake, "#!/bin/sh\necho 'Ran into this error: Request failed: Bad request (400): you must provide a model parameter.'\necho\necho 'Please retry if you think this is a transient or recoverable error.'\n");
+  fs.chmodSync(fake, 0o755);
+  process.env.GOOSE_BIN = fake;
+  await assert.rejects(g.askGoose(guide, "hi"), /^Error: goose failed \(Request failed: Bad request \(400\)/);
+  delete process.env.GOOSE_BIN;
+});

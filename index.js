@@ -141,7 +141,7 @@ function renderDraft(draft) {
   const quoted = draft.question.length > 200 ? `${draft.question.slice(0, 200)} …` : draft.question;
   const lines = [
     "**Draft: only you can see this.** Check it, then publish, edit or discard.",
-    `> ${quoted}`,
+    quoted.split("\n").map((line) => `> ${line}`).join("\n"),
     draft.target ? `Will reply to <@${draft.target.authorId}>'s message.` : "Will post in this channel.",
     ...draft.warnings.map((w) => `⚠️ ${w}`),
     "",
@@ -204,7 +204,8 @@ async function createDraft(interaction, question, target) {
     });
   } catch (error) {
     console.error("Error making a draft:", error.message);
-    await interaction.editReply("⚠️ Leafy Goose could not answer. Check the terminal where the bot is running.").catch(() => {});
+    const reason = error.message.startsWith("goose failed") ? `\n${error.message}` : "";
+    await interaction.editReply(`⚠️ Leafy Goose could not answer. Check the terminal where the bot is running.${reason}`).catch(() => {});
   } finally {
     activeUsers.delete(interaction.user.id);
   }
