@@ -1,9 +1,5 @@
 # Live sources
 
-Official pages with the newest information. Leafy Goose reads them before it
-drafts an answer and refreshes them every few hours. An agent with web access
-can read them directly.
-
 One source per line:
 
     - <type>: <target> | label: <name> | <option>: <value>
