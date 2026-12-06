@@ -141,7 +141,7 @@ function renderDraft(draft) {
   const quoted = draft.question.length > 200 ? `${draft.question.slice(0, 200)} …` : draft.question;
   const lines = [
     "**Draft: only you can see this.** Check it, then publish, edit or discard.",
-    `> ${quoted}`,
+    quoted.split("\n").map((line) => `> ${line}`).join("\n"),
     draft.target ? `Will reply to <@${draft.target.authorId}>'s message.` : "Will post in this channel.",
     ...draft.warnings.map((w) => `⚠️ ${w}`),
     "",
@@ -156,6 +156,18 @@ function isAllowed(interaction) {
     return "This bot is limited to its test channel for now.";
   }
   return null;
+}
+
+function channelInfo(interaction) {
+  const channel = interaction.channel;
+  if (!channel) return { id: interaction.channelId };
+  const thread = typeof channel.isThread === "function" && channel.isThread();
+  return {
+    id: thread ? channel.parentId : channel.id,
+    name: thread ? channel.parent?.name : channel.name,
+    topic: thread ? channel.parent?.topic : channel.topic,
+    parentName: thread ? channel.parent?.name : null,
+  };
 }
 
 async function createDraft(interaction, question, target) {
@@ -181,7 +193,7 @@ async function createDraft(interaction, question, target) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const started = Date.now();
     const liveData = await currentLive();
-    const raw = await guideLib.askGoose(guide, question, { timeoutMs: GOOSE_TIMEOUT_MS, live: liveData });
+    const raw = await guideLib.askGoose(guide, question, { timeoutMs: GOOSE_TIMEOUT_MS, live: liveData, channel: channelInfo(interaction) });
     const result = guideLib.checkAnswer(raw, guide, liveData);
     console.log(`Draft in ${((Date.now() - started) / 1000).toFixed(1)}s, ${result.warnings.length} warning(s)`);
 
@@ -204,7 +216,8 @@ async function createDraft(interaction, question, target) {
     });
   } catch (error) {
     console.error("Error making a draft:", error.message);
-    await interaction.editReply("⚠️ Leafy Goose could not answer. Check the terminal where the bot is running.").catch(() => {});
+    const reason = error.message.startsWith("goose failed") ? `\n${error.message}` : "";
+    await interaction.editReply(`⚠️ Leafy Goose could not answer. Check the terminal where the bot is running.${reason}`).catch(() => {});
   } finally {
     activeUsers.delete(interaction.user.id);
   }
